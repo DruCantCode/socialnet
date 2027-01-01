@@ -94,19 +94,7 @@ Salin `.env.example` menjadi `.env`, lalu isi yang kamu punya. Environment varia
 | LinkedIn | `LINKEDIN_ACCESS_TOKEN`, `LINKEDIN_API_VERSION` |
 | Reddit | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `SOCIALNET_USER_AGENT` |
 
-### Cookies
-
-Kalau YouTube, TikTok, Instagram, atau Facebook meminta login, ekspor cookie akunmu sendiri ke `cookies.txt` (format Netscape) lalu:
-
-```bash
-socialnet get https://www.instagram.com/reel/ID/ --cookies cookies.txt
-```
-
-```python
-sn = SocialNet(cookies="cookies.txt")
-```
-
-Tiap permintaan dicoba tanpa login dulu; cookies hanya dipakai kalau platform memintanya. Isi file ini setara dengan password: jangan dibagikan atau di-commit. Platform juga bisa membatasi akun yang dipakai untuk otomasi, jadi sebaiknya jangan pakai akun utama. Cookies tidak membuka fitur yang butuh token API di tabel atas.
+`--cookies cookies.txt` meneruskan cookie akunmu sendiri ke yt-dlp. Platform bisa membatasi akun yang dipakai untuk otomasi.
 
 ## Kolom hasil
 

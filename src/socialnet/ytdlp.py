@@ -1,8 +1,6 @@
 """Jembatan ke yt-dlp (metadata saja, tidak mengunduh video)."""
 from __future__ import annotations
 
-import io
-from pathlib import Path
 from typing import Any
 
 from .errors import BlockedError, CredentialsError, NotFoundError, RateLimitError, SocialNetError
@@ -15,23 +13,12 @@ class _Quiet:
 
 
 def extract(client, url: str, **options) -> dict[str, Any]:
-    """Coba tanpa login dulu; cookies hanya dipakai kalau platform memintanya."""
-    try:
-        return _extract(client, url, None, options)
-    except CredentialsError:
-        if not client.cookies:
-            raise
-    return _extract(client, url, client.cookies, options)
-
-
-def _extract(client, url: str, cookies: str | None, options: dict[str, Any]) -> dict[str, Any]:
     import yt_dlp
     opts = {"quiet": True, "no_warnings": True, "logger": _Quiet(), "skip_download": True,
             "ignore_no_formats_error": True, "socket_timeout": client.timeout,
             "sleep_interval_requests": client.delay, "cachedir": False, **options}
-    if cookies:
-        # Salinan di memori: yt-dlp menulis ulang cookiefile, file asli jangan sampai berubah.
-        opts["cookiefile"] = io.StringIO(Path(cookies).read_text(encoding="utf-8-sig"))
+    if client.cookies:
+        opts["cookiefile"] = client.cookies
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.sanitize_info(ydl.extract_info(url, download=False))
@@ -43,16 +30,12 @@ def _extract(client, url: str, cookies: str | None, options: dict[str, Any]) -> 
 
 
 def _error(text: str) -> SocialNetError:
-    if "Netscape format" in text:
-        return CredentialsError("File cookies harus berformat Netscape (cookies.txt)")
     text = text.removeprefix("ERROR: ").split("; please report")[0][:400]
     low = text.lower()
-    if "429" in low:
+    if "429" in low or "rate-limit" in low or "rate limit" in low:
         return RateLimitError(text)
     if "log in" in low or "login" in low or "cookies" in low or "sign in" in low:
         return CredentialsError(text)
-    if "rate-limit" in low or "rate limit" in low:
-        return RateLimitError(text)
     if "403" in low or "blocked" in low:
         return BlockedError(text)
     if "404" in low or "unavailable" in low or "private" in low or "not exist" in low:
