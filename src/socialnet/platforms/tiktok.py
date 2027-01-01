@@ -9,15 +9,11 @@ from .base import Platform
 
 class TikTok(Platform):
     name = "tiktok"
-    notes = {
-        "profile": "Pakai posts() untuk daftar video sebuah akun.",
-        "search": "TikTok hanya membuka pencarian lewat Research API untuk peneliti yang disetujui.",
-        "comments": "TikTok hanya membuka komentar lewat Research API untuk peneliti yang disetujui.",
-    }
+    notes = {"profile": "Pakai posts() untuk daftar video sebuah akun."}
 
     def table(self):
-        return {"get": [("ytdlp", self._ytdlp_get, ()), ("oembed", self.oembed_get, ())],
-                "posts": [("ytdlp", self.ytdlp_posts, ())]}
+        return {"get": [("ytdlp", self._ytdlp_get), ("oembed", self.oembed_get)],
+                "posts": [("ytdlp", self.ytdlp_posts)]}
 
     def oembed_get(self, url: str) -> Item:
         d = self.http.json("https://www.tiktok.com/oembed", {"url": url})
@@ -33,7 +29,7 @@ class TikTok(Platform):
     def ytdlp_posts(self, account: str, limit: int) -> Results:
         m = re.search(r"tiktok\.com/@([\w.\-]+)", account)
         user = m.group(1) if m else account.lstrip("@")
-        info = ytdlp.extract(self.client, f"https://www.tiktok.com/@{user}",
+        info = ytdlp.extract(self.client, self.name, f"https://www.tiktok.com/@{user}",
                              extract_flat="in_playlist", playlistend=limit)
         return Results(ytdlp.to_item({"uploader": user, **e}, self.name)
                        for e in info.get("entries") or [] if e)

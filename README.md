@@ -1,6 +1,6 @@
 # socialnet
 
-Ekstraksi data publik dari **Instagram, Facebook, YouTube, TikTok, X (Twitter), Threads, LinkedIn, dan Reddit** dalam satu format. Bisa dipakai dari Python, Jupyter, terminal, Node.js, atau npx.
+Ekstraksi data dari **YouTube, TikTok, Instagram, Facebook, dan X (Twitter)** dalam satu format, tanpa API key. Halaman Threads, LinkedIn, dan Reddit bisa dibaca dari HTML yang kamu simpan. Bisa dipakai dari Python, Jupyter, terminal, Node.js, atau npx.
 
 ```bash
 socialnet search youtube "data science indonesia" -n 50 -o hasil.csv
@@ -19,28 +19,44 @@ Butuh Python 3.10+. Versi npm juga butuh Node 18+; mesin Python-nya disiapkan ot
 
 ## Yang bisa diambil
 
-✅ tanpa kredensial · 🔑 butuh kredensial · ❌ tidak tersedia
+Tidak ada API key atau token. Kalau platform meminta login, cukup isi cookie dari akunmu sendiri.
 
-| Platform | get (URL) | posts | profile | search | comments |
-| --- | :---: | :---: | :---: | :---: | :---: |
-| YouTube | ✅ | ✅ | ✅ | ✅ | ✅ |
-| TikTok | ✅ | ✅ | ❌ | ❌ | ❌ |
-| X (Twitter) | ✅ | 🔑 | 🔑 | 🔑 7 hari | 🔑 7 hari |
-| Instagram | ✅ video/reel | 🔑 akun profesional | 🔑 akun profesional | 🔑 hashtag | ❌ |
-| Facebook | ✅ video/reel | 🔑 Page | 🔑 Page | ❌ | 🔑 Page |
-| Threads | 🔑 | 🔑 | 🔑 | 🔑 | ❌ |
-| LinkedIn | ❌ | 🔑 Page sendiri | ❌ | ❌ | ❌ |
-| Reddit | 🔑 | 🔑 | 🔑 | 🔑 | 🔑 |
+| Platform | get (URL) | posts | profile | search | comments | Cookie |
+| --- | :---: | :---: | :---: | :---: | :---: | --- |
+| YouTube | ✅ | ✅ | ✅ | ✅ | ✅ | kalau diminta |
+| TikTok | ✅ | ✅ | ❌ | ❌ | ❌ | kalau diminta |
+| Instagram | ✅ video/reel | ❌ | ❌ | ❌ | ❌ | sering diminta |
+| Facebook | ✅ video/reel | ❌ | ❌ | ❌ | ❌ | sering diminta |
+| X (Twitter) | ✅ | ❌ | ❌ | ❌ | ❌ | tidak dipakai |
+| Threads, LinkedIn, Reddit | ❌ | ❌ | ❌ | ❌ | ❌ | tidak dipakai |
 
 Untuk yang bertanda ❌, simpan halaman dari browser (Ctrl+S) lalu jalankan `socialnet parse halaman.html`. Hasilnya sebatas metadata yang ditanam situs di HTML (judul, deskripsi, gambar, kadang jumlah like).
 
-Yang perlu diketahui:
+Data diambil lewat [yt-dlp](https://github.com/yt-dlp/yt-dlp) dan oEmbed. Platform sering berubah; kalau tiba-tiba gagal, coba `pip install -U yt-dlp` lebih dulu.
 
-- **Reddit**: akses tanpa login sudah ditutup, app baru tidak diterima sejak 31 Oktober 2026, dan API publik berakhir Maret 2027.
-- **X**: API dihitung per pemakaian, jadi `-n` besar berarti biaya lebih besar.
-- **Tanpa kredensial** berarti lewat [yt-dlp](https://github.com/yt-dlp/yt-dlp) atau oEmbed. Platform sering berubah dan bisa meminta login; kalau tiba-tiba gagal, coba `pip install -U yt-dlp` lebih dulu.
+## Login dengan cookie
 
-Jalankan `socialnet status` untuk melihat yang siap dipakai di komputermu.
+1. Buka situsnya di browser dalam keadaan login, tekan **F12**, pilih tab **Network**.
+2. Muat ulang halaman dan klik permintaan paling atas.
+3. Di **Request Headers**, klik kanan nilai **Cookie**, lalu **Copy value**.
+
+Masukkan sebagai parameter:
+
+```python
+from getpass import getpass
+from socialnet import SocialNet
+
+sn = SocialNet(cookies={"instagram": getpass("Cookie Instagram: ")})
+```
+
+| Cara lain | Contoh |
+| --- | --- |
+| Terminal, kotak tersembunyi | `socialnet get URL --login` |
+| File cookies.txt | `SocialNet(cookies="cookies.txt")` atau `--cookies cookies.txt` |
+| File `.env` | `INSTAGRAM_COOKIE='sessionid=...'` (lihat `.env.example`) |
+| Node.js | `get(url, { cookies: { instagram: "..." } })` |
+
+Cookie setara dengan password. socialnet menyimpannya di memori dan hanya mengirimnya ke situs asalnya, tetapi jangan menuliskannya di kode atau notebook yang dibagikan. Platform juga bisa membatasi akun yang dipakai untuk otomasi, jadi sebaiknya pakai akun cadangan.
 
 ## Terminal
 
@@ -53,7 +69,7 @@ socialnet profile youtube @YouTube
 socialnet parse halaman.html
 ```
 
-Opsi: `-n` jumlah, `-o` file (`.json`, `.jsonl`, `.csv`), `-f` format layar, `--raw` data mentah, `--delay` jeda antar permintaan.
+Opsi: `-n` jumlah, `-o` file (`.json`, `.jsonl`, `.csv`), `-f` format layar, `--login` tempel cookie, `--raw` data mentah, `--delay` jeda antar permintaan.
 
 ## Python dan Jupyter
 
@@ -80,27 +96,11 @@ const video = await get("https://www.youtube.com/watch?v=jNQXAC9IVRw");
 const hasil = await search("youtube", "machine learning", { limit: 10 });
 ```
 
-## Kredensial
-
-Salin `.env.example` menjadi `.env`, lalu isi yang kamu punya. Environment variable dan `SocialNet(credentials={...})` juga bisa.
-
-| Platform | Variabel |
-| --- | --- |
-| YouTube (opsional, lebih stabil) | `YOUTUBE_API_KEY` |
-| X | `X_BEARER_TOKEN` |
-| Facebook | `FACEBOOK_ACCESS_TOKEN` |
-| Instagram | `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID` |
-| Threads | `THREADS_ACCESS_TOKEN` |
-| LinkedIn | `LINKEDIN_ACCESS_TOKEN`, `LINKEDIN_API_VERSION` |
-| Reddit | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `SOCIALNET_USER_AGENT` |
-
-`--cookies cookies.txt` meneruskan cookie akunmu sendiri ke yt-dlp. Platform bisa membatasi akun yang dipakai untuk otomasi.
-
 ## Kolom hasil
 
 `platform, type, id, url, author, author_name, title, text, created_at, likes, comments, shares, views, followers, media, tags, source`
 
-Angka kosong berarti platform tidak memberikannya, bukan nol. Kolom `source` menunjukkan asal data: `api`, `ytdlp`, `oembed`, atau `html`.
+Angka kosong berarti platform tidak memberikannya, bukan nol. Kolom `source` menunjukkan asal data: `ytdlp`, `oembed`, atau `html`.
 
 ## Pemakaian yang bertanggung jawab
 

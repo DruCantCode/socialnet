@@ -1,8 +1,4 @@
-from .facebook import Facebook
-from .instagram import Instagram
-from .linkedin import LinkedIn
-from .reddit import Reddit
-from .threads import Threads
+from .base import Facebook, Instagram, LinkedIn, Reddit, Threads
 from .tiktok import TikTok
 from .twitter import Twitter
 from .youtube import YouTube

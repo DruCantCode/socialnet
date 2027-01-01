@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import argparse
 import sys
+from getpass import getpass
 
 from . import __version__
-from .client import ALIASES, OPERATIONS, SocialNet
+from .client import ALIASES, OPERATIONS, SocialNet, detect_platform
+from .cookies import LOGIN_COOKIE
 from .errors import SocialNetError
 from .html import parse_file
 from .models import Results
@@ -18,14 +20,16 @@ def build_parser() -> argparse.ArgumentParser:
                      help="format saat dicetak ke layar (default: json)")
     out.add_argument("--raw", action="store_true", help="sertakan data mentah (json/jsonl)")
     net = argparse.ArgumentParser(add_help=False, parents=[out])
-    net.add_argument("--env-file", default=".env", help="file kredensial (default: .env)")
-    net.add_argument("--cookies", help="cookies.txt akun Anda sendiri, hanya untuk yt-dlp")
+    net.add_argument("--login", action="store_true",
+                     help="tempel cookie login lewat kotak tersembunyi")
+    net.add_argument("--cookies", metavar="FILE", help="file cookies.txt dari browser Anda")
+    net.add_argument("--env-file", default=".env", help="file berisi cookie (default: .env)")
     net.add_argument("--delay", type=float, default=1.0, help="jeda antar permintaan, detik")
     lim = argparse.ArgumentParser(add_help=False)
     lim.add_argument("-n", "--limit", type=int, default=20, help="jumlah maksimum (default: 20)")
 
     p = argparse.ArgumentParser(
-        prog="socialnet", description="Ekstraksi data publik dari 8 media sosial dalam satu format.")
+        prog="socialnet", description="Ekstraksi data media sosial tanpa API key, dalam satu format.")
     p.add_argument("-V", "--version", action="version", version=f"socialnet {__version__}")
     sub = p.add_subparsers(dest="command", required=True, metavar="PERINTAH")
     names = sorted([*PLATFORMS, *ALIASES])
@@ -66,7 +70,7 @@ def _run(args) -> int:
     if args.command == "status":
         return _status(SocialNet(env_file=args.env_file))
     suffix = args.output.rsplit(".", 1)[-1].lower() if args.output else None
-    if suffix and suffix not in ("json", "jsonl", "csv"):  # cek sebelum memakai kuota API
+    if suffix and suffix not in ("json", "jsonl", "csv"):  # cek sebelum mengambil data
         raise ValueError("--output harus berakhiran .json, .jsonl, atau .csv")
     failed, results = 0, Results()
     if args.command in ("get", "parse"):
@@ -97,18 +101,19 @@ def _run(args) -> int:
 
 
 def _client(args) -> SocialNet:
-    return SocialNet(env_file=args.env_file, cookies=args.cookies, delay=args.delay)
+    sn = SocialNet(args.cookies, env_file=args.env_file, delay=args.delay)
+    if args.login:
+        urls = getattr(args, "urls", None) or [getattr(args, "url", None)]
+        names = [sn.platform(args.platform).name] if "platform" in args else map(detect_platform, urls)
+        pasted = {n: getpass(f"Cookie {n}: ") for n in dict.fromkeys(names) if n in LOGIN_COOKIE}
+        sn.cookies.update(SocialNet(pasted, env_file=None).cookies)
+    return sn
 
 
 def _status(sn: SocialNet) -> int:
     rows = sn.status()
-    columns = ("platform", *OPERATIONS)
+    columns = ("platform", *OPERATIONS, "cookie")
     width = {c: max(len(c), *(len(r[c]) for r in rows)) for c in columns}
-    print("  ".join(c.ljust(width[c]) for c in columns))
-    for r in rows:
-        print("  ".join(r[c].ljust(width[c]) for c in columns))
-    print("\nBelum diisi:")
-    for r in rows:
-        if r["missing"]:
-            print(f"  {r['platform']}: {', '.join(r['missing'])}")
+    for r in [dict(zip(columns, columns)), *rows]:
+        print("  ".join(r[c].ljust(width[c]) for c in columns).rstrip())
     return 0

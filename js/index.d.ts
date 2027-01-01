@@ -18,17 +18,16 @@ export interface Item {
   followers: number | null;
   media: string[];
   tags: string[];
-  source: "api" | "ytdlp" | "oembed" | "html";
+  source: "ytdlp" | "oembed" | "html";
   raw?: Record<string, unknown>;
 }
 
 export interface Options {
   delay?: number;
-  cookies?: string;
+  /** Cookie login per platform, atau path ke file cookies.txt. */
+  cookies?: string | Partial<Record<"youtube" | "tiktok" | "instagram" | "facebook", string>>;
   envFile?: string;
   raw?: boolean;
-  /** Mis. { YOUTUBE_API_KEY: "..." } */
-  credentials?: Record<string, string>;
 }
 export interface ListOptions extends Options { limit?: number }
 

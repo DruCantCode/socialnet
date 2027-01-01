@@ -6,8 +6,8 @@ class UnsupportedError(SocialNetError):
     """Platform tidak menyediakan cara yang didukung untuk operasi ini."""
 
 
-class CredentialsError(SocialNetError):
-    """Kredensial belum diisi, kedaluwarsa, atau izinnya kurang."""
+class LoginRequiredError(SocialNetError):
+    """Platform meminta login: cookie belum diisi, tidak lengkap, atau kedaluwarsa."""
 
 
 class NotFoundError(SocialNetError):

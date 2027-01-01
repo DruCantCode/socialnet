@@ -35,7 +35,7 @@ class Item:
     followers: int | None = None
     media: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
-    source: str | None = None  # api | ytdlp | oembed | html
+    source: str | None = None  # ytdlp | oembed | html
     raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
     def to_dict(self, raw: bool = False) -> dict[str, Any]:

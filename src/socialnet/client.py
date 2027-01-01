@@ -5,10 +5,12 @@ from pathlib import Path
 from typing import Callable, Mapping
 from urllib.parse import urlsplit
 
-from .errors import CredentialsError, SocialNetError, UnsupportedError
+from . import cookies as cookie_jar
+from .errors import SocialNetError, UnsupportedError
 from .http import Http
 from .models import Item, Results
 from .platforms import PLATFORMS
+from .platforms.base import SAVE_PAGE
 
 _HOSTS = {
     "instagram": ("instagram.com",), "facebook": ("facebook.com", "fb.watch"),
@@ -42,18 +44,22 @@ class SocialNet:
     >>> sn.get("https://www.youtube.com/watch?v=jNQXAC9IVRw")        # doctest: +SKIP
     >>> sn.posts("tiktok", "@scout2015", limit=10).to_df()           # doctest: +SKIP
 
-    Kredensial dibaca dari argumen `credentials`, lalu environment variable, lalu file .env.
-    `cookies` opsional: file cookies.txt milik akun Anda sendiri, hanya dipakai yt-dlp.
+    Kalau platform meminta login, isi `cookies` dengan cookie dari akun Anda sendiri:
+
+    >>> sn = SocialNet(cookies={"instagram": "sessionid=...; csrftoken=..."})
+
+    Nilainya bisa header Cookie dari browser, isi cookies.txt, atau JSON ekstensi. `cookies`
+    juga menerima path ke satu file cookies.txt. Alternatifnya, isi environment variable atau
+    file .env: YOUTUBE_COOKIE, TIKTOK_COOKIE, INSTAGRAM_COOKIE, FACEBOOK_COOKIE.
     """
 
-    def __init__(self, credentials: Mapping[str, str] | None = None, *,
-                 env_file: str | Path | None = ".env", cookies: str | Path | None = None,
-                 delay: float = 1.0, timeout: float = 30):
-        self.credentials = {**_read_env(env_file), **os.environ, **(credentials or {})}
-        self.cookies = str(cookies) if cookies else None
+    def __init__(self, cookies: Mapping[str, str] | str | Path | None = None, *,
+                 env_file: str | Path | None = ".env", delay: float = 1.0, timeout: float = 30):
+        if isinstance(cookies, Mapping):
+            cookies = {ALIASES.get(k.lower(), k.lower()): v for k, v in cookies.items()}
+        self.cookies = cookie_jar.load(cookies, {**_read_env(env_file), **os.environ})
         self.timeout, self.delay = timeout, delay
-        agent = self.credentials.get("SOCIALNET_USER_AGENT") or "socialnet/0.1"
-        self.http = Http(delay=delay, timeout=timeout, user_agent=agent)
+        self.http = Http(delay=delay, timeout=timeout)
         self._platforms = {name: cls(self) for name, cls in PLATFORMS.items()}
 
     def platform(self, name: str):
@@ -84,18 +90,12 @@ class SocialNet:
         return self._run(self.platform(platform), "search", query.strip(), _limit(limit))
 
     def status(self) -> list[dict]:
-        """Operasi yang siap dipakai per platform dengan kredensial saat ini."""
-        rows = []
-        for name, p in self._platforms.items():
-            row = {"platform": name}
-            for op in OPERATIONS:
-                methods = p.methods(op)
-                ready = [b for b, _, need in methods if not p.missing(need)]
-                row[op] = "+".join(ready) if ready else ("perlu kredensial" if methods else "-")
-            row["missing"] = sorted({k for op in OPERATIONS for _, _, need in p.methods(op)
-                                     for k in p.missing(need)})
-            rows.append(row)
-        return rows
+        """Sumber data tiap operasi per platform ('-' = tidak tersedia) dan status cookie."""
+        return [{"platform": name,
+                 **{op: "+".join(b for b, _ in p.methods(op)) or "-" for op in OPERATIONS},
+                 "cookie": "-" if name not in cookie_jar.LOGIN_COOKIE
+                 else "terisi" if name in self.cookies else "kosong"}
+                for name, p in self._platforms.items()]
 
     def _from_url(self, url: str):
         name = detect_platform(url)
@@ -105,16 +105,12 @@ class SocialNet:
 
     @staticmethod
     def _run(p, op: str, *args):
-        """Coba tiap metode yang tersedia berurutan: API resmi dulu, lalu sumber publik."""
-        methods: list[tuple[str, Callable, tuple]] = p.methods(op)
+        """Coba tiap sumber berurutan sampai ada yang berhasil."""
+        methods: list[tuple[str, Callable]] = p.methods(op)
         if not methods:
-            raise UnsupportedError(f"{p.name}: '{op}' tidak didukung. {p.notes.get(op, '')}".strip())
-        ready = [m for m in methods if not p.missing(m[2])]
-        if not ready:
-            need = ", ".join(p.missing(methods[0][2]))
-            raise CredentialsError(f"{p.name}: '{op}' butuh {need}. {p.notes.get(op, '')}".strip())
+            raise UnsupportedError(f"{p.name}: '{op}' tidak tersedia. {p.notes.get(op, SAVE_PAGE)}")
         errors: list[SocialNetError] = []
-        for _, func, _ in ready:
+        for _, func in methods:
             try:
                 return func(*args)
             except SocialNetError as e:
@@ -122,7 +118,7 @@ class SocialNet:
         if len(errors) == 1:
             raise errors[0]
         raise type(errors[0])(" | ".join(
-            f"[{m[0]}] {e}" for m, e in zip(ready, errors))) from errors[0]
+            f"[{name}] {e}" for (name, _), e in zip(methods, errors))) from errors[0]
 
 
 def _limit(n: int) -> int:

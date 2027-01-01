@@ -17,6 +17,10 @@ test("parse mengembalikan objek", async () => {
   assert.equal(item.platform, "twitter");
 });
 
+test("cookie diteruskan dan divalidasi", async () => {
+  await assert.rejects(posts("instagram", "a", { cookies: { instagram: "rusak" } }), /Cookie instagram tidak terbaca/);
+});
+
 test("error Python menjadi Error JS", async () => {
   await assert.rejects(posts("tidakada", "a"), /tidakada/);
 });

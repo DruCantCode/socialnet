@@ -1,7 +1,7 @@
 {
   "name": "socialnet",
-  "version": "0.1.0",
-  "description": "Public data extraction for Instagram, Facebook, YouTube, TikTok, X, Threads, LinkedIn and Reddit in one schema",
+  "version": "0.2.0",
+  "description": "Social media data extraction without API keys: YouTube, TikTok, Instagram, Facebook and X in one schema",
   "type": "module",
   "bin": {
     "socialnet": "bin/socialnet.js"

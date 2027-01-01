@@ -5,15 +5,17 @@ function run(command, positional, options = {}) {
   const args = ["-m", "socialnet", command, "--format", "json"];
   if (options.limit !== undefined) args.push("--limit", String(options.limit));
   if (options.delay !== undefined) args.push("--delay", String(options.delay));
-  if (options.cookies) args.push("--cookies", options.cookies);
+  if (typeof options.cookies === "string") args.push("--cookies", options.cookies);
   if (options.envFile) args.push("--env-file", options.envFile);
   if (options.raw) args.push("--raw");
   args.push("--", ...positional); // input pengguna tidak pernah dibaca sebagai opsi
+  // Cookie dikirim lewat environment, bukan argumen, supaya tidak terlihat di daftar proses.
+  const env = { ...process.env, PYTHONIOENCODING: "utf-8" };
+  if (options.cookies && typeof options.cookies === "object") {
+    for (const [name, value] of Object.entries(options.cookies)) env[`${name.toUpperCase()}_COOKIE`] = value;
+  }
   return new Promise((resolve, reject) => {
-    const child = spawn(ensurePython(), args, {
-      env: { ...process.env, ...options.credentials, PYTHONIOENCODING: "utf-8" },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    const child = spawn(ensurePython(), args, { env, stdio: ["ignore", "pipe", "pipe"] });
     let out = "", err = "";
     child.stdout.setEncoding("utf8").on("data", (d) => (out += d));
     child.stderr.setEncoding("utf8").on("data", (d) => (err += d));

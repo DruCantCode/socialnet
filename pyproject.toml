@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "socialnet"
 dynamic = ["version"]
-description = "Public data extraction for Instagram, Facebook, YouTube, TikTok, X, Threads, LinkedIn and Reddit in one schema"
+description = "Social media data extraction without API keys: YouTube, TikTok, Instagram, Facebook and X in one schema"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
