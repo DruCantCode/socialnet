@@ -5,7 +5,7 @@ from .errors import (BlockedError, CredentialsError, NotFoundError, RateLimitErr
 from .html import parse_file, parse_html
 from .models import Item, Results
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 __all__ = ["SocialNet", "detect_platform", "Item", "Results", "parse_file", "parse_html",
            "SocialNetError", "CredentialsError", "UnsupportedError", "NotFoundError",
            "RateLimitError", "BlockedError", "__version__"]

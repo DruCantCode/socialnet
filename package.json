@@ -1,6 +1,6 @@
 {
   "name": "socialnet",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Public data extraction for Instagram, Facebook, YouTube, TikTok, X, Threads, LinkedIn and Reddit in one schema",
   "type": "module",
   "bin": {

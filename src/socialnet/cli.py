@@ -19,7 +19,7 @@ def build_parser() -> argparse.ArgumentParser:
     out.add_argument("--raw", action="store_true", help="sertakan data mentah (json/jsonl)")
     net = argparse.ArgumentParser(add_help=False, parents=[out])
     net.add_argument("--env-file", default=".env", help="file kredensial (default: .env)")
-    net.add_argument("--cookies", help="cookies.txt akun Anda sendiri, hanya untuk yt-dlp")
+    net.add_argument("--cookies", help="cookies.txt akun Anda sendiri, dipakai saat platform meminta login")
     net.add_argument("--delay", type=float, default=1.0, help="jeda antar permintaan, detik")
     lim = argparse.ArgumentParser(add_help=False)
     lim.add_argument("-n", "--limit", type=int, default=20, help="jumlah maksimum (default: 20)")

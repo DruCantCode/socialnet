@@ -287,3 +287,36 @@ def test_cli(tmp_path, capsys):
     assert main(["status"]) == 0 and "youtube" in capsys.readouterr().out
     assert main(["posts", "reddit", "a"]) == 1 and "REDDIT_CLIENT_ID" in capsys.readouterr().err
     assert main(["search", "youtube", "q", "-o", "a.xlsx"]) == 1
+
+
+def test_cookies_only_when_login_required(monkeypatch, tmp_path):
+    import yt_dlp
+    jar = tmp_path / "cookies.txt"
+    jar.write_text("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSID\trahasia\n")
+    before, seen = jar.read_bytes(), []
+    message = ["Sign in to confirm you're not a bot"]
+
+    def extract_info(self, url, download):
+        seen.append([c.value for c in self.cookiejar])
+        if not seen[-1]:
+            raise yt_dlp.utils.DownloadError(message[0])
+        return {"id": "jNQXAC9IVRw", "title": "T"}
+    monkeypatch.setattr(yt_dlp.YoutubeDL, "extract_info", extract_info)
+    with_cookies = SocialNet(env_file=None, cookies=jar)
+    assert with_cookies.get(VIDEO).title == "T"
+    assert seen == [[], ["rahasia"]] and jar.read_bytes() == before
+    seen.clear()
+    with pytest.raises(CredentialsError):
+        ytdlp.extract(SocialNet(env_file=None), VIDEO)
+    assert seen == [[]]
+    seen.clear()
+    message[0] = "HTTP Error 403: Forbidden"  # ditolak, bukan diminta login: jangan coba lagi
+    with pytest.raises(BlockedError):
+        ytdlp.extract(with_cookies, VIDEO)
+    assert seen == [[]]
+    with pytest.raises(ValueError, match="cookies"):
+        SocialNet(env_file=None, cookies=tmp_path / "tidak-ada.txt")
+    jar.write_text("bukan cookies")
+    message[0] = "login required"
+    with pytest.raises(CredentialsError, match="Netscape"):
+        ytdlp.extract(SocialNet(env_file=None, cookies=jar), VIDEO)

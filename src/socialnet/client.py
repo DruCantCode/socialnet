@@ -43,13 +43,16 @@ class SocialNet:
     >>> sn.posts("tiktok", "@scout2015", limit=10).to_df()           # doctest: +SKIP
 
     Kredensial dibaca dari argumen `credentials`, lalu environment variable, lalu file .env.
-    `cookies` opsional: file cookies.txt milik akun Anda sendiri, hanya dipakai yt-dlp.
+    `cookies` opsional: file cookies.txt (format Netscape) dari akun Anda sendiri. Hanya dipakai
+    yt-dlp, dan hanya saat platform meminta login.
     """
 
     def __init__(self, credentials: Mapping[str, str] | None = None, *,
                  env_file: str | Path | None = ".env", cookies: str | Path | None = None,
                  delay: float = 1.0, timeout: float = 30):
         self.credentials = {**_read_env(env_file), **os.environ, **(credentials or {})}
+        if cookies and not Path(cookies).is_file():
+            raise ValueError(f"File cookies tidak ditemukan: {cookies}")
         self.cookies = str(cookies) if cookies else None
         self.timeout, self.delay = timeout, delay
         agent = self.credentials.get("SOCIALNET_USER_AGENT") or "socialnet/0.1"
