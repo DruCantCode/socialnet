@@ -10,10 +10,10 @@ socialnet search youtube "data science indonesia" -n 50 -o hasil.csv
 
 | Cara | Perintah |
 | --- | --- |
-| pip | `pip install "git+https://github.com/OWNER/socialnet"` |
-| Jupyter / Colab | `%pip install "socialnet[notebook] @ git+https://github.com/OWNER/socialnet"` |
-| npx (tanpa instalasi) | `npx github:OWNER/socialnet status` |
-| npm | `npm install github:OWNER/socialnet` |
+| pip | `pip install "git+https://github.com/DruCantCode/socialnet"` |
+| Jupyter / Colab | `%pip install "socialnet[notebook] @ git+https://github.com/DruCantCode/socialnet"` |
+| npx (tanpa instalasi) | `npx github:DruCantCode/socialnet status` |
+| npm | `npm install github:DruCantCode/socialnet` |
 
 Butuh Python 3.10+. Versi npm juga butuh Node 18+; mesin Python-nya disiapkan otomatis di folder cache saat pertama dijalankan. Setelah paket dirilis ke PyPI dan npm, cukup `pip install socialnet` atau `npx socialnet`.
 
